@@ -14,3 +14,6 @@ GitHub Actions builds a debug APK automatically on push. Open the Actions tab an
 
 ## Important
 Records and attachments are stored locally on the device/browser. Clearing app data or uninstalling may delete them. Use Backup regularly. This is a debug APK for testing, not a Play Store signed release.
+
+
+Build workflow configured: see the GitHub Actions tab for the Android APK build.
