@@ -22,8 +22,14 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install
+      - name: Install icon tools
+        run: npm install --no-save sharp @capacitor/assets
+      - name: Convert app icon
+        run: mkdir -p assets && node -e "require('sharp')('assets/app-icon.svg').resize(1024,1024).png().toFile('assets/icon.png')"
       - name: Add Android platform
         run: npx cap add android
+      - name: Generate Android icons
+        run: npx capacitor-assets generate --android
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
