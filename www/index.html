@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b58"><title>Account File Manager</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans Tamil",sans-serif;color:#172b3a;background:#f3f6f9}*{box-sizing:border-box}body{margin:0}.top{background:#123b58;color:white;padding:20px 16px}.top h1{font-size:22px;margin:0 0 5px}.top p{margin:0;opacity:.85;font-size:13px}.wrap{max-width:760px;margin:auto;padding:14px}.card{background:white;border-radius:14px;padding:15px;margin:0 0 13px;box-shadow:0 2px 10px #123b5810}.card h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;font-weight:600;display:block;margin:8px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #ccd6df;border-radius:9px;font:inherit;background:white}textarea{min-height:75px;resize:vertical}.wide{grid-column:1/-1}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}button,.button{border:0;border-radius:9px;padding:10px 13px;font:600 14px system-ui;cursor:pointer;background:#e7eef4;color:#123b58}button.primary{background:#146c94;color:white}button.danger{background:#ffe8e6;color:#a52a20}.entry{border:1px solid #e1e8ee;border-radius:11px;padding:12px;margin-top:9px}.entry strong{display:block}.muted{font-size:12px;color:#617383;margin-top:4px}.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.actions button{font-size:12px;padding:8px 10px}.empty{text-align:center;color:#71808b;padding:18px}.hint{font-size:12px;color:#667987;line-height:1.5}.status{font-size:13px;margin-top:8px;color:#16734a}.fileline{font-size:12px;margin-top:7px;overflow-wrap:anywhere}@media(max-width:520px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head>
+<body>
+<header class="top"><h1>📁 Account File Manager</h1><p>Bill • Quotation • Invoice • Documents</p></header>
+<main class="wrap">
+<section class="card"><h2 id="formTitle">புதிய பதிவு / New Record</h2>
+<form id="recordForm"><input type="hidden" id="recordId">
+<div class="grid">
+<div><label>கோப்பு வகை / Type</label><select id="type"><option>Invoice</option><option>Quotation</option><option>Bill</option><option>Receipt</option><option>Other</option></select></div>
+<div><label>தேதி / Date</label><input id="date" type="date" required></div>
+<div><label>கோப்பு பெயர் / File name *</label><input id="title" placeholder="உதா: January invoice" required></div>
+<div><label>வாடிக்கையாளர் / Customer</label><input id="customer" placeholder="Customer name"></div>
+<div><label>தொகை / Amount (₹)</label><input id="amount" type="number" min="0" step="0.01" placeholder="0"></div>
+<div><label>தொலைபேசி / Phone</label><input id="phone" type="tel" placeholder="Optional"></div>
+<div class="wide"><label>குறிப்பு / Notes</label><textarea id="notes" placeholder="கூடுதல் விவரங்கள்"></textarea></div>
+<div class="wide"><label>கோப்பு இணைக்க / Attach file</label><input id="attachment" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"></div>
+</div>
+<div id="attachedInfo" class="fileline"></div>
+<div class="btns"><button class="primary" type="submit">💾 சேமிக்க / Save</button><button type="button" id="clearBtn">புதிய பதிவு / Clear</button></div><div id="status" class="status" role="status"></div>
+</form></section>
+<section class="card"><h2>🔎 பதிவுகளைத் தேட / Search records</h2><input id="search" placeholder="கோப்பு பெயர் அல்லது வாடிக்கையாளர் பெயர்..."><div id="records"></div></section>
+<section class="card"><h2>Backup & Restore</h2><p class="hint">பதிவுகள் இந்த மொபைல் / browser-ல் மட்டுமே சேமிக்கப்படும். App data அழித்தால் பதிவுகள் போகலாம். அடிக்கடி Backup எடுத்து வைத்துக்கொள்ளுங்கள்.</p><div class="btns"><button class="primary" id="backupBtn">⬇ Backup Download</button><button id="restoreBtn">⬆ Restore Backup</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div></section>
+</main>
+<script>
+const DB='accountFileManagerDB', STORE='records';let db, editingFile=null;
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('date','date')}};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function all(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>(b.date||'').localeCompare(a.date||'')));r.onerror=()=>rej(r.error)})}
+function put(v){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put(v);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function del(id){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function newForm(){ $('recordForm').reset();$('recordId').value='';$('date').value=new Date().toISOString().slice(0,10);$('formTitle').textContent='புதிய பதிவு / New Record';$('attachedInfo').textContent='';editingFile=null;$('status').textContent=''}
+async function render(){const q=$('search').value.trim().toLowerCase(),items=await all();const found=items.filter(x=>[x.title,x.customer,x.type,x.phone].join(' ').toLowerCase().includes(q));$('records').innerHTML=found.length?found.map(x=>`<article class="entry"><strong>${esc(x.title)}</strong><div class="muted">${esc(x.type)} • ${esc(x.date)} • ${esc(x.customer||'Customer not set')}</div><div>₹ ${esc(x.amount||'0')}</div>${x.fileName?'<div class="fileline">📎 '+esc(x.fileName)+'</div>':''}<div class="actions"><button data-act="edit" data-id="${esc(x.id)}">✏ Edit</button><button data-act="preview" data-id="${esc(x.id)}" ${x.fileData?'':'disabled'}>👁 Preview</button><button data-act="download" data-id="${esc(x.id)}" ${x.fileData?'':'disabled'}>⬇ Download</button><button data-act="share" data-id="${esc(x.id)}" ${x.fileData?'':'disabled'}>↗ Share</button><button class="danger" data-act="delete" data-id="${esc(x.id)}">🗑 Delete</button></div></article>`).join(''):'<div class="empty">பதிவுகள் எதுவும் இல்லை / No records found</div>'}
+function blobFor(x){return new Blob([x.fileData],{type:x.fileType||'application/octet-stream'})}
+async function getById(id){return (await all()).find(x=>x.id===id)}
+$('recordForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('recordId').value||String(Date.now())+'-'+Math.random().toString(16).slice(2);const old=$('recordId').value?await getById(id):{};const f=$('attachment').files[0];let fileData=old?.fileData||null,fileName=old?.fileName||'',fileType=old?.fileType||'';if(f){fileData=await f.arrayBuffer();fileName=f.name;fileType=f.type}const item={id,type:$('type').value,date:$('date').value,title:$('title').value.trim(),customer:$('customer').value.trim(),amount:$('amount').value,phone:$('phone').value.trim(),notes:$('notes').value.trim(),fileData,fileName,fileType};await put(item);$('status').textContent='சேமிக்கப்பட்டது! Saved successfully.';newForm();await render()});
+$('clearBtn').onclick=newForm;$('search').oninput=render;
+$('records').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const x=await getById(b.dataset.id);if(!x)return;const act=b.dataset.act;if(act==='edit'){$('recordId').value=x.id;['type','date','title','customer','amount','phone','notes'].forEach(k=>$(k).value=x[k]||'');$('formTitle').textContent='பதிவைத் திருத்த / Edit Record';$('attachedInfo').textContent=x.fileName?'தற்போதைய கோப்பு: '+x.fileName:'';editingFile=x.fileData;window.scrollTo({top:0,behavior:'smooth'})}else if(act==='delete'){if(confirm('இந்த பதிவை நீக்கவா? / Delete this record?')){await del(x.id);render()}}else if(x.fileData){const blob=blobFor(x),url=URL.createObjectURL(blob);if(act==='preview'){const w=window.open(url,'_blank');if(!w){const a=document.createElement('a');a.href=url;a.target='_blank';a.click()}}else if(act==='download'){const a=document.createElement('a');a.href=url;a.download=x.fileName||'attachment';a.click()}else if(act==='share'){const file=new File([blob],x.fileName||'attachment',{type:x.fileType});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:x.title})}else{const a=document.createElement('a');a.href=url;a.download=x.fileName||'attachment';a.click();alert('இந்த சாதனத்தில் file sharing இல்லை. கோப்பு download செய்யப்பட்டது.') }}setTimeout(()=>URL.revokeObjectURL(url),60000)}});
+$('backupBtn').onclick=async()=>{const items=await all();const payload=JSON.stringify({app:'Account File Manager',version:1,records:items});const a=document.createElement('a');const u=URL.createObjectURL(new Blob([payload],{type:'application/json'}));a.href=u;a.download='account-file-manager-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(u)};
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.records))throw Error('Invalid backup');if(!confirm(data.records.length+' பதிவுகளை restore செய்யவா? ஏற்கனவே உள்ள அதே ID பதிவுகள் மாற்றப்படும்.'))return;for(const x of data.records)await put(x);await render();alert('Restore முடிந்தது!')}catch(err){alert('Backup file சரியாக இல்லை.')}e.target.value=''};
+openDB().then(()=>{newForm();render()}).catch(()=>alert('Storage திறக்க முடியவில்லை. Browser storage permission சரிபார்க்கவும்.'));
+</script></body></html>
